@@ -1,0 +1,69 @@
+/* Base */
+body, .content-wrapper {
+  font-family: 'Nunito', sans-serif;
+  background-color: #FFF8EE;
+  color: #2F7F7B;
+}
+
+/* Header — Teal bg, white text */
+.main-header .logo,
+.main-header .navbar {
+  background-color: #2F7F7B !important;
+  color: #FFFFFF !important;
+  font-family: 'Nunito', sans-serif;
+}
+.main-header .logo { font-weight: 700; }
+
+/* Sidebar — Blush bg, TEAL text (accessibility: white on blush fails AA) */
+.main-sidebar,
+.left-side {
+  background-color: #E8A0B4 !important;
+  color: #2F7F7B !important;
+  font-family: 'Nunito', sans-serif;
+}
+.sidebar-menu > li > a { color: #2F7F7B !important; }
+.sidebar-menu > li.active > a,
+.sidebar-menu > li > a:hover {
+  background-color: #FFF8EE !important;   /* cream hover = more contrast */
+  color: #2F7F7B !important;
+}
+
+/* Panels / boxes */
+.box {
+  background-color: #FFF8EE;
+  border-top-color: #2F7F7B;
+  color: #2F7F7B;
+}
+.box-header { color: #2F7F7B; font-family: 'Nunito', sans-serif; }
+
+/* Headings */
+h1, h2, h3, h4 { color: #2F7F7B; font-family: 'Nunito', sans-serif; }
+
+/* Buttons — Sunshine bg, TEAL text (white on sunshine fails AA) */
+.btn {
+  background-color: #F2B705 !important;
+  color: #2F7F7B !important;
+  border: none;
+  font-weight: 700;
+  font-family: 'Nunito', sans-serif;
+}
+.btn:hover, .btn:focus {
+  filter: brightness(0.95);
+  color: #2F7F7B !important;
+}
+
+/* Screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+}
