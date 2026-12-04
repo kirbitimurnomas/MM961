@@ -44,6 +44,7 @@ library(ggplot2)
 
 
 #untuk fungsi ganti harcoded di atas dan memanggil function.r
+## fungsi bantu: ambil hasil satu produk (tanpa cell kosong), lalu tandai titik pakai flag_points
 prep_product <- function(dat, product,  run_threshold = 70,
                          run_length = 3,
                          single_threshold = 140) {
@@ -121,12 +122,12 @@ ui <- dashboardPage(
   ),
   dashboardBody(
     tags$head(
-      # Google Fonts for Nunito (still external, keep it)
+      # Google Fonts for Nunito
       tags$link(
         rel = "stylesheet",
         href = "https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap"
       ),
-      # Your local stylesheet — no "www/" prefix
+      #stylesheet
       tags$link(
         rel = "stylesheet",
         type = "text/css",
@@ -152,7 +153,7 @@ ui <- dashboardPage(
     actionButton("remove_btn", "Remove selected"),
     actionButton("restore_btn", "Restore all"),
     h4("This table shows what rows already been deleted by user:"),
-    tableOutput("removed_check"),
+    tableOutput("removed_check"), #tabel berisi poin2 yang sudah diremoved
     plotOutput("density"),
     textOutput("ad_p"),
     downloadButton("dl_density", "Download density plot (PNG)")
@@ -167,9 +168,11 @@ ui <- dashboardPage(
 server <- function(input, output, session) {
 
   #fungsi remove ini akan dipanggil oleh removed react dibawah
+  # menyimpan daftar key (produk + nomor baris) yang dihapus user
   removed <- reactiveVal(character(0)) 
   
   #fungsi ini untuk menampung data input awal dari upload file
+  # membaca CSV yang diupload, mengubah kolom date, dan menambah nomor baris file
   data_in <- reactive({
     req(input$file)
     
@@ -180,32 +183,28 @@ server <- function(input, output, session) {
   })
   
   #fungsi lazy hanya bekerja kalau dipanggil dari tombol remove button
+  # saat Remove ditekan: simpan key titik yang diklik/di-highlight, lalu kosongkan pilihan di plot
   observeEvent(input$remove_btn, {
     req(input$plot_selected)
     removed(union(removed(), paste(input$product, input$plot_selected))) #menyimpan key value removed ketika di trigger button karena g ada yang dihapus dan g ada yg dikasih label juga
     session$sendCustomMessage("plot_set", character(0)) #Only the selection. Without it, after Remove the point's id can stay in input$plot_selected, so the click table may still show a stale row until you click another point to observed
   })
+  
+  # saat Restore ditekan: kosongkan daftar hapus sehingga semua data kembali
   observeEvent(input$restore_btn, removed(character(0)))
   
   
-  
-  
-  # output$check <- renderTable({
-  #   head(product_data())
-  # })
-  
   #Fungsi untuk panggil dashboard UI
+  # membuat dropdown produk berdasarkan nama kolom di file
   output$product_ui <- renderUI({
     req(data_in())
     products <- setdiff(names(data_in()), c("date", "row"))
     selectInput("product", "Choose a product to analyse", choices = products)
   })
   
-  # output$which <- renderText({
-  #   input$product
-  # })
   
   #fungsi agar input datenya sesuai di UI
+  # membuat input rentang tanggal sesuai tanggal awal dan akhir di file
   output$date_ui <- renderUI({
     req(data_in())
     dateRangeInput("dates", "Date range",
@@ -214,6 +213,7 @@ server <- function(input, output, session) {
   )})
   
   #fungsi agar menghasilkan product data
+  # data produk terpilih: buang baris yang dihapus, hitung flag, lalu filter tanggal
   product_data <- reactive({
     req(data_in(), input$product, input$dates,
         input$run_threshold, input$run_length, input$single_threshold)
@@ -234,6 +234,7 @@ server <- function(input, output, session) {
   })
   
   #fungsi untuk menghapus data untuk  ts_plot, namun data aslinya test tetap ada
+  # mengambil baris yang sudah dihapus (untuk lingkaran abu-abu dan tabel); file asli tidak berubah
   removed_data <- reactive({
     req(data_in(), input$product, input$dates)
     dat <- data_in()
@@ -243,32 +244,8 @@ server <- function(input, output, session) {
   })
   
   
-  # output$plot <- renderGirafe({
-  #   req(product_data())
-  #   out <- product_data()
-  #   out$status <- factor(out$flagged, levels = c(FALSE, TRUE),
-  #                        labels = c("OK", "Investigate"))
-  #   p <- ggplot(out, aes(x = date, y = .data[[input$product]])) +
-  #     geom_hline(yintercept = input$run_threshold, linetype = "dashed") +
-  #     geom_hline(yintercept = input$single_threshold, linetype = "dashed") +
-  #     geom_line() +
-  #     geom_point_interactive(aes(colour = status, shape = status,
-  #                                data_id=row,
-  #                                tooltip=paste0("Date: ", date,
-  #                                               "\nRow: ", row,
-  #                                               "\nResult: ", .data[[input$product]]))) +
-  #     scale_colour_manual(values = c("OK" = "#0072B2", "Investigate" = "#D55E00"), drop = FALSE) +
-  #     scale_shape_manual(values = c("OK" = 16, "Investigate" = 17), drop = FALSE)+
-  #     labs(
-  #       x = "Date",
-  #       y = paste(input$product, "residue (µg per part)"),
-  #       title = paste("Lubricant residue for", input$product),
-  #       colour = "Status", shape = "Status") 
-  #   
-  #   girafe(ggobj=p, options=list(opts_selection(type = "multiple")))
-  # })
-  
-  # keyboard-accessible alternative hanya untuk flagged points di plot saja misal mau diremove gitu
+  # keyboard-accessible alternative hanya untuk flagged points yang tertampil di ts plot kalau mau diremove 
+  # dropdown flagged points sebagai alternatif keyboard untuk memilih titik
   output$pick_ui <- renderUI({
     out <- product_data()
     f <- out[out$flagged, ]
@@ -278,20 +255,23 @@ server <- function(input, output, session) {
                                            f$row, format(f$date), f[[input$product]])))
   })
   
-  #fungsi agar ketika selectable row mau diremove pake keyboard maka titik di keyboardnya juga berubah mengikuti
+  #fungsi agar ketika selectable row mau diremove pake keyboard maka titik di ts plot juga berubah mengikuti
+  # pilihan di dropdown ikut di-highlight pada time plot
   observeEvent(input$pick, {
     session$sendCustomMessage("plot_set", as.character(input$pick))
   }, ignoreNULL = FALSE, ignoreInit = TRUE)
   
   
-  # combines clicked points and dropdown choices
+  # fungsi untuk memilih clicked points dan dropdown choices pake keyboard untuk kemudian di removed
+  # menggabungkan pilihan klik dan dropdown
   selected <- reactive(unique(c(input$plot_selected, input$pick)))
   
   
   
   #untuk menampilkan tabel ketika plot diklik
+  # menampilkan tanggal, nomor baris, dan hasil dari titik yang dipilih di plot
   output$clicked_table <- renderTable({
-    req(input$plot_selected)                                  # waits until something is clicked
+    req(input$plot_selected)                                  
     out <- product_data()
     out <- out[out$row %in% input$plot_selected, c("date", "row", input$product)]
     out$date <- format(out$date, "%Y-%m-%d")
@@ -299,7 +279,8 @@ server <- function(input, output, session) {
     out
   })
   
-  #utk menghitung jumlah zero
+  #untuk menghitung jumlah zero
+  # menghitung jumlah hasil yang tepat nol
   output$zero_count <- renderText({
     req(product_data())
     paste("Results with exactly zero residue:",
@@ -307,6 +288,7 @@ server <- function(input, output, session) {
   })
   
   #untuk menghitung jumlah residue yang lebih dari 0 utk dipake density  dan ad_p
+  # mengambil nilai residue > 0 untuk density plot dan AD test
   positive_vals <- reactive({
     req(product_data())
     x <- product_data()[[input$product]]
@@ -314,7 +296,8 @@ server <- function(input, output, session) {
   })
   
   #untuk menghitung density
-  # 1. Reactive that returns the ggplot object
+  # membuat density plot dari nilai positif (minimal 2 nilai)
+  # Reactive that returns the ggplot object
   density_plot <- reactive({
     validate(need(length(positive_vals()) >= 2,
                   "At least 2 positive results are needed for a density plot."))
@@ -327,12 +310,14 @@ server <- function(input, output, session) {
       )
   })
   
-  # 2. Render from the reactive
+  # Render from the reactive
+  # menampilkan density plot
   output$density <- renderPlot({
     density_plot()
   })
   
-  # 3. Download the same reactive
+  # Download the same reactive
+  # download density plot sebagai PNG
   output$dl_density <- downloadHandler(
     filename = function() paste0("residue_density_", input$product, ".png"),
     content = function(file) {
@@ -343,6 +328,7 @@ server <- function(input, output, session) {
   
   
   #untuk menghitung nilai AD_P
+  # menghitung p-value Anderson-Darling pada nilai positif (minimal 8 nilai)
   output$ad_p <- renderText({
     validate(need(length(positive_vals()) >= 8,
                   "At least 8 positive results are needed for the Anderson-Darling test."))
@@ -358,6 +344,7 @@ server <- function(input, output, session) {
   })
   
   #untuk download button ts_plot
+  # download time plot sebagai PNG
   output$dl_ts <- downloadHandler(
     filename = function() paste0("residue_", input$product, ".png"),
     content = function(file) {
@@ -368,6 +355,7 @@ server <- function(input, output, session) {
 
   
   #untuk menampilkan plot disini butuh product_data di atas
+  # membuat time plot: garis batas, status titik, dan titik yang dihapus
   ts_plot <- reactive({
     req(product_data())
     out <- product_data()
@@ -397,6 +385,8 @@ server <- function(input, output, session) {
                  shape = 1, size = 3, colour = "grey40")
   })
   
+  #untuk memungkinan plot bisa diklik interaktif dan bisa diremoved
+  # menampilkan time plot interaktif; titik bisa dipilih lebih dari satu
   output$plot <- renderGirafe({
     girafe(ggobj = ts_plot(),
     width_svg=9,
@@ -405,6 +395,8 @@ server <- function(input, output, session) {
     css = "stroke: #4B0082 ; fill: #4B0082 ; stroke-width: 3px ;")))
   })
   
+  #tabel yang berisi tabel dari data yang sudah diremoved
+  # menampilkan tabel baris yang sudah dihapus
   output$removed_check <- renderTable({ removed_data() })
   
   
