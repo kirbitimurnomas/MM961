@@ -1,11 +1,11 @@
-/* Base */
-body, .content-wrapper {
+/* Base: cream lightened from #FFF8EE so teal text passes (4.55:1) */
+body, .content-wrapper, .right-side {
   font-family: 'Nunito', sans-serif;
-  background-color: #FFF8EE;
+  background-color: #FFFAF2 !important;
   color: #2F7F7B;
 }
 
-/* Header — Teal bg, white text */
+/* Header: white on teal (4.7:1) */
 .main-header .logo,
 .main-header .navbar {
   background-color: #2F7F7B !important;
@@ -14,42 +14,70 @@ body, .content-wrapper {
 }
 .main-header .logo { font-weight: 700; }
 
-/* Sidebar — Blush bg, TEAL text (accessibility: white on blush fails AA) */
-.main-sidebar,
-.left-side {
-  background-color: #E8A0B4 !important;
-  color: #2F7F7B !important;
+/* Sidebar: blush darkened from #E8A0B4, white text (5.2:1) */
+.main-sidebar, .left-side {
+  background-color: #A8506A !important;
+  color: #FFFFFF !important;
   font-family: 'Nunito', sans-serif;
 }
-.sidebar-menu > li > a { color: #2F7F7B !important; }
+.main-sidebar label { color: #FFFFFF; }
+.sidebar-menu > li > a { color: #FFFFFF !important; }
 .sidebar-menu > li.active > a,
 .sidebar-menu > li > a:hover {
-  background-color: #FFF8EE !important;   /* cream hover = more contrast */
+  background-color: #FFFAF2 !important;
   color: #2F7F7B !important;
 }
 
-/* Panels / boxes */
+/* Inputs: teal on white (4.7:1) */
+.form-control,
+.form-control[readonly],
+.selectize-input,
+.selectize-input input,
+.selectize-dropdown,
+.input-group-addon {
+  background-color: #FFFFFF !important;
+  color: #2F7F7B !important;
+}
+
+/* Upload bar: white on teal */
+.progress-bar {
+  background-color: #2F7F7B !important;
+  color: #FFFFFF !important;
+}
+
+/* Panels */
 .box {
-  background-color: #FFF8EE;
+  background-color: #FFFAF2;
   border-top-color: #2F7F7B;
   color: #2F7F7B;
 }
-.box-header { color: #2F7F7B; font-family: 'Nunito', sans-serif; }
+h1, h2, h3, h4, .box-header {
+  color: #2F7F7B;
+  font-family: 'Nunito', sans-serif;
+}
 
-/* Headings */
-h1, h2, h3, h4 { color: #2F7F7B; font-family: 'Nunito', sans-serif; }
-
-/* Buttons — Sunshine bg, TEAL text (white on sunshine fails AA) */
+/* Buttons: sunshine darkened from #F2B705, white text (5.2:1) */
 .btn {
-  background-color: #F2B705 !important;
-  color: #2F7F7B !important;
+  background-color: #8A6700 !important;
+  color: #FFFFFF !important;
   border: none;
   font-weight: 700;
   font-family: 'Nunito', sans-serif;
 }
 .btn:hover, .btn:focus {
-  filter: brightness(0.95);
-  color: #2F7F7B !important;
+  background-color: #735600 !important;
+  color: #FFFFFF !important;
+}
+
+/* Visible keyboard focus */
+a:focus-visible, .btn:focus-visible, input:focus-visible {
+  outline: 3px solid #2F7F7B !important;
+  outline-offset: 2px;
+}
+.main-sidebar a:focus-visible,
+.main-sidebar input:focus-visible,
+.main-header a:focus-visible {
+  outline-color: #FFFFFF !important;
 }
 
 /* Screen reader only */
@@ -65,5 +93,20 @@ h1, h2, h3, h4 { color: #2F7F7B; font-family: 'Nunito', sans-serif; }
   border: 0;
 }
 
+/* Visible focus on the product dropdown */
+.selectize-input.focus {
+  outline: 3px solid #FFFFFF !important;
+  outline-offset: 2px;
+}
 
+/* Outline Browse when the hidden file input has keyboard focus */
+.main-sidebar .btn-file:focus-within {
+  outline: 3px solid #FFFFFF !important;
+  outline-offset: 2px;
+}
+
+/* Readable placeholder text */
+.main-sidebar .form-control::placeholder {
+  color: #2F7F7B !important;
+  opacity: 1;
 }

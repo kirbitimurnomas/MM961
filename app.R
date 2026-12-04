@@ -1,4 +1,4 @@
-install.packages("nortest")
+
 
 source("functions.R")
 library(nortest)  
@@ -106,6 +106,7 @@ library(ggiraph)
 #   girafeOutput("plot")
 # )
 
+
 ui <- dashboardPage(
   title = "Residue Explorer - ThinTin Toy Traders" ,   
   dashboardHeader(title = tagList("Residue Explorer", tags$br(), "ThinTin Toy Traders"), titleWidth = 300),
@@ -130,7 +131,14 @@ ui <- dashboardPage(
         rel = "stylesheet",
         type = "text/css",
         href = "thin.css"
-      )
+      ),
+      tags$script(HTML("
+        $(function() {
+          $('#file').closest('.input-group')
+            .find('input[type=text]')
+            .attr('tabindex', '-1');
+        });
+      "))
     ),
     
     
@@ -138,6 +146,7 @@ ui <- dashboardPage(
     tags$h1("Residue Explorer", class = "sr-only"),
     girafeOutput("plot",  width = "100%", height = "500px"),
     downloadButton("dl_ts", "Download plot (PNG)"),
+    uiOutput("pick_ui"), #buat fungsi keyboard friendly     
     tableOutput("clicked_table"),
     textOutput("zero_count"),
     actionButton("remove_btn", "Remove selected"),
@@ -259,6 +268,27 @@ server <- function(input, output, session) {
   #   girafe(ggobj=p, options=list(opts_selection(type = "multiple")))
   # })
   
+  # keyboard-accessible alternative hanya untuk flagged points di plot saja misal mau diremove gitu
+  output$pick_ui <- renderUI({
+    out <- product_data()
+    f <- out[out$flagged, ]
+    selectInput("pick", "Select flagged results (file row)", multiple = TRUE,
+                choices = setNames(f$row,
+                                   sprintf("Row %d: %s, %s µg",
+                                           f$row, format(f$date), f[[input$product]])))
+  })
+  
+  #fungsi agar ketika selectable row mau diremove pake keyboard maka titik di keyboardnya juga berubah mengikuti
+  observeEvent(input$pick, {
+    session$sendCustomMessage("plot_set", as.character(input$pick))
+  }, ignoreNULL = FALSE, ignoreInit = TRUE)
+  
+  
+  # combines clicked points and dropdown choices
+  selected <- reactive(unique(c(input$plot_selected, input$pick)))
+  
+  
+  
   #untuk menampilkan tabel ketika plot diklik
   output$clicked_table <- renderTable({
     req(input$plot_selected)                                  # waits until something is clicked
@@ -341,6 +371,8 @@ server <- function(input, output, session) {
   ts_plot <- reactive({
     req(product_data())
     out <- product_data()
+    validate(need(nrow(out) > 0,
+                  "No results for this product in this date range."))
     out$status <- factor(out$flagged, levels = c(FALSE, TRUE),
                          labels = c("OK", "Investigate"))
     ggplot(out, aes(x = date, y = .data[[input$product]])) +
@@ -352,12 +384,14 @@ server <- function(input, output, session) {
                                  tooltip = paste0("Date: ", date,
                                                   "\nRow: ", row,
                                                   "\nResult: ", .data[[input$product]]))) +
-      scale_colour_manual(values = c("OK" = "#0072B2", "Investigate" = "#E69F00"), drop = FALSE) +
+      scale_colour_manual(values = c("OK" = "#0072B2", "Investigate" = "#D55E00"), drop = FALSE) +
       scale_shape_manual(values = c("OK" = 16, "Investigate" = 17), drop = FALSE) +
+      
       labs(x = "Date",
            y = paste(input$product, "residue (µg per part)"),
            title = paste("Lubricant residue for", input$product),
            colour = "Status", shape = "Status")+
+      scale_x_date(breaks = scales::breaks_pretty(n = 8)) +
       geom_point(data = removed_data(),
                  aes(x = date, y = .data[[input$product]]),
                  shape = 1, size = 3, colour = "grey40")
