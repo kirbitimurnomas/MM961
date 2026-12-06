@@ -171,13 +171,48 @@ server <- function(input, output, session) {
   # menyimpan daftar key (produk + nomor baris) yang dihapus user
   removed <- reactiveVal(character(0)) 
   
+  #untuk memastikan date yang diinput lewat file formatnya bisa dibaca sesuai ini
+  parse_dates <- function(x) {
+    x <- trimws(as.character(x))
+    x_ne <- x[nzchar(x)]
+    fmts <- list(
+      list(re = "^\\d{4}-\\d{1,2}-\\d{1,2}$", f = "%Y-%m-%d"),
+      list(re = "^\\d{4}/\\d{1,2}/\\d{1,2}$", f = "%Y/%m/%d"),
+      list(re = "^\\d{1,2}/\\d{1,2}/\\d{4}$", f = "%m/%d/%Y"),
+      list(re = "^\\d{1,2}/\\d{1,2}/\\d{4}$", f = "%d/%m/%Y"),
+      list(re = "^\\d{1,2}-\\d{1,2}-\\d{4}$", f = "%m-%d-%Y"),
+      list(re = "^\\d{1,2}-\\d{1,2}-\\d{4}$", f = "%d-%m-%Y")
+    )
+    ok <- Filter(function(m) {
+      all(grepl(m$re, x_ne)) && !anyNA(as.Date(x_ne, format = m$f))
+    }, fmts)
+    if (length(ok) == 0) return(NULL)
+    d <- as.Date(x, format = ok[[1]]$f)
+    attr(d, "ambiguous") <- length(ok) > 1   # day/month and month/day both fit
+    d
+  }
+  
+  
+  
+  
   #fungsi ini untuk menampung data input awal dari upload file
   # membaca CSV yang diupload, mengubah kolom date, dan menambah nomor baris file
   data_in <- reactive({
     req(input$file)
     
     df <- read.csv(input$file$datapath)   # 1. read the CSV
-    df$date <- as.Date(df$date)           # 2. convert date to class Date
+    #df$date <- as.Date(df$date)           # 2. convert date to class Date
+    df$date <- parse_dates(df$date)
+    validate(need(!is.null(df$date), "Could not read the dates in the 'date' column."))
+    if (isTRUE(attr(df$date, "ambiguous")))
+      showNotification("Dates could be month/day or day/month; assuming month/day.",
+                       type = "warning", duration = 10)
+    
+    
+    
+    
+    
+    
     df$row <- seq_len(nrow(df)) + 1       # 3. spreadsheet row number
     df                                    # return the data frame
   })
