@@ -27,4 +27,12 @@ install.packages(c("shiny", "shinydashboard", "ggiraph", "ggplot2", "nortest", "
 
 ## Data format
 
-A CSV file with a `date` column (MM-DD-YYYY) and one column of results per product, in µg per part. Cells are left empty on days when a product was not made.
+Upload a CSV file with:
+
+- a column named `date` (any of: `YYYY-MM-DD`, `YYYY/MM/DD`, `M/D/YYYY`, `D/M/YYYY`,
+  `M-D-YYYY`, `D-M-YYYY`; one format per file). If a file could be read as either
+  month/day or day/month, the app assumes month/day and shows a warning.
+- one column per product (e.g. `TT101`), containing whole-number results in µg per part.
+  Leave the cell empty on days when that product was not made.
+
+The app works with any file in this format, with one or several products, covering any period.
