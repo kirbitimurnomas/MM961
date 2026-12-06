@@ -27,4 +27,4 @@ install.packages(c("shiny", "shinydashboard", "ggiraph", "ggplot2", "nortest", "
 
 ## Data format
 
-A CSV file with a `date` column (YYYY-MM-DD) and one column of results per product, in µg per part. Cells are left empty on days when a product was not made.
+A CSV file with a `date` column (MM-DD-YYYY) and one column of results per product, in µg per part. Cells are left empty on days when a product was not made.
